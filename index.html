@@ -1,0 +1,89 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>SCA: báo cáo mạng xã hội</title>
+<style>
+:root{color-scheme:light dark;--nen:#f6f6f6;--mat:#fff;--chu:#191919;--phu:#666;--luoi:#e4e4e4;--s1:#257de0;--s2:#f47230}
+@media(prefers-color-scheme:dark){:root{--nen:#101010;--mat:#191919;--chu:#efefef;--phu:#9c9c9c;--luoi:#333;--s1:#338ced;--s2:#e76624}}
+*{box-sizing:border-box}body{margin:0;background:var(--nen);color:var(--chu);font:15px/1.5 "Fz Poppins",Poppins,-apple-system,sans-serif}
+main{max-width:1080px;margin:auto;padding:40px 20px 80px}header{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:end;margin-bottom:24px}
+h1{font-size:30px;font-weight:500;margin:0;line-height:1.2}h2{font-size:18px;font-weight:600;margin:0 0 4px}h3{font-size:14px;font-weight:600;margin:16px 0 4px}
+p{margin:0}.phu{color:var(--phu);font-size:13px}select{font:inherit;padding:8px 12px;border:1px solid var(--luoi);border-radius:8px;background:var(--mat);color:var(--chu)}
+section{background:var(--mat);border-radius:12px;padding:24px;margin-top:16px}.cuon{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:10px 8px;text-align:right;vertical-align:top}
+th{font-weight:500;color:var(--phu);font-size:13px}th:first-child,td:first-child{text-align:left}tbody tr+tr td{border-top:1px solid var(--luoi)}
+.so{font-size:22px;font-weight:600;line-height:1.3}.trong{color:var(--phu);font-size:13px}.nd{text-align:left!important;min-width:220px;overflow-wrap:anywhere}
+a{color:inherit}svg{display:block;width:100%;height:auto;overflow:visible}svg text{fill:var(--phu);font-size:11px}
+.chu-giai{display:flex;gap:16px;font-size:13px}.chu-giai i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+#vao{max-width:360px;margin:12vh auto 0}#vao input,#vao button{width:100%;font:inherit;padding:12px;border-radius:8px;margin-top:12px;border:1px solid var(--luoi);background:var(--nen);color:var(--chu)}#vao button{background:var(--chu);color:var(--mat);cursor:pointer}#ra{font:inherit;font-size:13px;background:none;border:0;color:var(--phu);cursor:pointer;text-decoration:underline;padding:0}
+#tip{position:fixed;pointer-events:none;background:var(--chu);color:var(--mat);padding:6px 10px;border-radius:6px;font-size:13px;display:none;white-space:pre}
+summary{cursor:pointer}ul{margin:4px 0 0;padding-left:20px}
+</style>
+<main id="dn" hidden><section id="vao"><h1>Báo cáo SCA</h1><p class="phu" id="cho">Nhập mật khẩu chung để xem</p><form id="fm"><input id="mk" type="password" autocomplete="current-password" aria-label="Mật khẩu" required><button>Xem báo cáo</button></form><p id="ldn" role="alert" style="margin-top:12px"></p></section></main>
+<main id="bc" hidden><header><div><h1>SCA: báo cáo mạng xã hội</h1><p class="phu"><span id="cn"></span> <button id="ra" hidden>Đăng xuất</button></p></div><select id="thang" aria-label="Chọn tháng"></select></header>
+<div id="cb"></div><div id="than"></div></main><div id="tip"></div>
+<script>
+let D=/*DU_LIEU*/null;const CF=null,K=["Facebook","Instagram","Threads"],$=i=>document.getElementById(i);
+const e=s=>String(s??"").replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`),f=n=>Number(n).toLocaleString("vi-VN");
+const tenThang=t=>`Tháng ${+t.slice(5)}/${t.slice(0,4)}`;
+const truoc=t=>{let[y,m]=t.split("-").map(Number);return m==1?`${y-1}-12`:`${y}-${String(m-1).padStart(2,"0")}`};
+const chuanThang=s=>{s=String(s||"").trim();let m=s.match(/^(\d{4})-(\d{1,2})/);if(m)return m[1]+"-"+m[2].padStart(2,"0");m=s.match(/^(\d{1,2})\/(\d{4})$/);return m?m[2]+"-"+m[1].padStart(2,"0"):""};
+const loc=(t,k,c)=>D.ngay.filter(d=>d["Ngày"].startsWith(t)&&d["Kênh"]==k&&d["Chỉ số"]==c);
+// Trả {v, tay} hoặc null khi chưa có số liệu (khác với số 0)
+function so(t,k,c){
+  const tay=D.tay.filter(d=>chuanThang(d["Tháng"])==t&&d["Kênh"]==k&&d["Chỉ số"]==c&&d["Giá trị"]!=="").pop();
+  if(tay){const v=Number(String(tay["Giá trị"]).replace(/[.,\s]/g,""));if(!isNaN(v))return{v,tay:1}}
+  if(c=="Bài đăng"){const tu=D.bai_tu[k];if(!tu||t<tu.slice(0,7))return null;return{v:D.bai.filter(b=>b["Kênh"]==k&&b["Ngày"].startsWith(t)).length}}
+  const r=loc(t,k,c);if(!r.length)return null;
+  if(c=="Tổng follower")return{v:+r.at(-1)["Giá trị"]};
+  return{v:r.reduce((a,d)=>a+ +d["Giá trị"],0)}}
+function tang(t,k){const a=so(t,k,"Follow"),b=so(t,k,"Unfollow");if(a&&b)return{v:a.v-b.v};
+  const x=so(t,k,"Tổng follower"),y=so(truoc(t),k,"Tổng follower");return x&&y?{v:x.v-y.v}:null}
+const HANG=[["Bài đăng","Số bài lên trong tháng"],["Tương tác","Lượt tương tác phát sinh trong tháng"],["Tin nhắn","Cả tin khách gửi và tin SCA trả lời"],["Hội thoại","Số người có nhắn qua lại trong tháng"],["Follow","Lượt theo dõi mới"],["Unfollow","Lượt bỏ theo dõi"],["Tăng ròng","Follow trừ unfollow"],["Tổng follower","Số mới nhất trong tháng"]];
+const KHONG={Threads:{"Tin nhắn":1,"Hội thoại":1,"Follow":1,"Unfollow":1}};
+function o(t,k,c){const g=x=>c=="Tăng ròng"?tang(x,k):so(x,k,c),a=g(t),b=g(truoc(t)),dau=n=>c=="Tăng ròng"&&n>0?"+":"";
+  if(!a&&KHONG[k]?.[c])return'<span class="trong">Threads không cung cấp</span>';
+  return(a?`<div class="so">${dau(a.v)}${f(a.v)}</div>`:'<div class="trong">chưa có</div>')+(a?.tay?'<div class="phu">nhập tay</div>':"")+(b?`<div class="phu">tháng trước ${dau(b.v)}${f(b.v)}</div>`:"")}
+function bieuDo(t,k,cs){
+  const n=new Date(+t.slice(0,4),+t.slice(5),0).getDate(),bd=cs.map(c=>Object.fromEntries(loc(t,k,c).map(d=>[+d["Ngày"].slice(8),+d["Giá trị"]])));
+  if(!bd.some(x=>Object.keys(x).length))return`<h3>${k}</h3><p class="trong">Chưa có số liệu theo ngày.</p>`;
+  const W=960,H=170,L=44,B=20,hai=cs.length==2,mx=Math.max(1,...bd.flatMap(x=>Object.values(x))),p=10**Math.floor(Math.log10(mx)),buoc=[1,2,5,10].map(x=>x*p).find(x=>x>=mx);
+  const day=hai?(H-B)/2+4:H-B,cao=day-10,bw=(W-L)/n,w=Math.min(20,bw-6);
+  const cot=(x,h,len,mau)=>{if(h<=0)return"";const r=Math.min(4,h),y=day+len*h,s=len;return`<path fill="${mau}" d="M${x},${day}V${y-s*r}Q${x},${y} ${x+r},${y}H${x+w-r}Q${x+w},${y} ${x+w},${y-s*r}V${day}Z"/>`};
+  let g="";for(const[y,v]of hai?[[day-cao,buoc],[day,0],[day+cao,buoc]]:[[day-cao,buoc],[day-cao/2,buoc/2],[day,0]])g+=`<line x1="${L}" x2="${W}" y1="${y}" y2="${y}" stroke="var(--luoi)"/>`+(Number.isInteger(v)?`<text x="${L-8}" y="${y+4}" text-anchor="end">${f(v)}</text>`:"");
+  for(let i=1;i<=n;i++){const x=L+(i-1)*bw+(bw-w)/2;
+    g+=cot(x,(bd[0][i]||0)/buoc*cao,-1,"var(--s1)")+(hai?cot(x,(bd[1][i]||0)/buoc*cao,1,"var(--s2)"):"");
+    if(i==1||i%5==0)g+=`<text x="${x+w/2}" y="${H+6}" text-anchor="middle">${i}</text>`;
+    g+=`<rect class="o" x="${L+(i-1)*bw}" y="0" width="${bw}" height="${H-B+8}" fill="transparent" data-t="${e(`Ngày ${i}/${+t.slice(5)}\n`+cs.map((c,j)=>`${c}: ${bd[j][i]==null?"chưa có":f(bd[j][i])}`).join("\n"))}"/>`}
+  return`<h3>${k}</h3><svg viewBox="0 0 ${W} ${H+10}" role="img" aria-label="${e(cs.join(" và ")+" theo ngày trên "+k)}">${g}</svg>`}
+function ve(){const t=$("thang").value,bai=D.bai.filter(b=>b["Ngày"].startsWith(t)),ngay=D.ngay.filter(d=>d["Ngày"].startsWith(t)&&d["Ngày"].length==10);
+  $("than").innerHTML=`<section><h2>${tenThang(t)}${t==D.hom_nay.slice(0,7)?" (chưa hết tháng)":""}</h2><div class="cuon"><table><thead><tr><th></th>${K.map(k=>`<th>${k}</th>`).join("")}</tr></thead><tbody>${HANG.map(([c,m])=>`<tr><td>${c}<div class="phu">${m}</div></td>${K.map(k=>`<td>${o(t,k,c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></section>
+  <section><h2>Follow và unfollow theo ngày</h2><div class="chu-giai"><span><i style="background:var(--s1)"></i>Follow (lên)</span><span><i style="background:var(--s2)"></i>Unfollow (xuống)</span></div>${["Facebook","Instagram"].map(k=>bieuDo(t,k,["Follow","Unfollow"])).join("")}</section>
+  <section><h2>Tương tác theo ngày</h2><p class="phu">Mỗi kênh có thang đo riêng.</p>${K.map(k=>bieuDo(t,k,["Tương tác"])).join("")}</section>
+  <section><h2>Bài đã đăng (${bai.length})</h2>${bai.length?`<div class="cuon"><table><thead><tr><th>Ngày</th><th style="text-align:left">Kênh</th><th class="nd">Nội dung</th><th>Cảm xúc</th><th>Bình luận</th><th>Chia sẻ</th></tr></thead><tbody>${bai.map(b=>`<tr><td>${b["Ngày"].slice(8)}/${b["Ngày"].slice(5,7)} ${b["Giờ"]}</td><td style="text-align:left">${b["Kênh"]}<div class="phu">${e(b["Loại"])}</div></td><td class="nd">${/^https:/.test(b["Link"])?`<a href="${e(b["Link"])}" target="_blank" rel="noopener">${e(b["Nội dung"]||"Xem bài")}</a>`:e(b["Nội dung"])}</td>${["Cảm xúc","Bình luận","Chia sẻ"].map(c=>`<td>${b[c]===""?'<span class="trong">không có</span>':f(b[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`:'<p class="trong">Chưa có bài nào.</p>'}</section>
+  <section><details><summary>Bảng số theo ngày</summary><div class="cuon"><table><thead><tr><th>Ngày</th><th>Kênh</th><th>Chỉ số</th><th>Giá trị</th></tr></thead><tbody>${ngay.map(d=>`<tr><td>${e(d["Ngày"])}</td><td>${e(d["Kênh"])}</td><td>${e(d["Chỉ số"])}</td><td>${f(d["Giá trị"])}</td></tr>`).join("")}</tbody></table></div></details></section>`;
+  document.querySelectorAll(".o").forEach(r=>{r.onmousemove=v=>{const p=$("tip");p.textContent=r.dataset.t;p.style.display="block";p.style.left=Math.min(v.clientX+14,innerWidth-p.offsetWidth-8)+"px";p.style.top=v.clientY+14+"px"};r.onmouseleave=()=>$("tip").style.display="none"})}
+function chay(){$("dn").hidden=true;$("bc").hidden=false;
+$("cn").textContent=D.cap_nhat?`Cập nhật lúc ${D.cap_nhat}`:"Chưa kết nối tài khoản. Mở 5-he-thong/Ket-noi.command để bắt đầu.";
+if(D.canh_bao.length)$("cb").innerHTML=`<section><h2>⚠ Phần chưa lấy được</h2><ul>${D.canh_bao.map(c=>`<li>${e(c)}</li>`).join("")}</ul></section>`;
+const nay=D.hom_nay.slice(0,7),ds=[...new Set([nay,...D.ngay.map(d=>d["Ngày"].slice(0,7)),...D.bai.map(b=>b["Ngày"].slice(0,7)),...D.tay.map(d=>chuanThang(d["Tháng"])).filter(Boolean)])].sort().reverse();
+$("thang").innerHTML=ds.map(t=>`<option value="${t}">${tenThang(t)}</option>`).join("");
+const tuLink=()=>{const t=new URLSearchParams(location.hash.slice(1)).get("thang");if(ds.includes(t))$("thang").value=t;ve()};
+$("thang").onchange=()=>{history.replaceState(null,"","#thang="+$("thang").value);ve()};onhashchange=tuLink;tuLink()}
+// ----- Bản web: đăng nhập Firebase rồi đọc database -----
+const KHO="sca-bao-cao-phien",quen=()=>{try{localStorage.removeItem(KHO)}catch{}};
+async function goi(u,o){const r=await fetch(u,o),d=await r.json();if(!r.ok)throw Object.assign(Error(d.error?.message||r.status),{ma:r.status});return d}
+async function docDB(tk){const x=await goi(`https://firestore.googleapis.com/v1/projects/${CF.projectId}/databases/(default)/documents/sca?pageSize=300`,{headers:{Authorization:"Bearer "+tk}});
+  const kq={ngay:[],bai:[]};for(const d of x.documents||[]){const v=JSON.parse(d.fields.json.stringValue);if(d.name.endsWith("/chung"))Object.assign(kq,v);else{kq.ngay.push(...v.ngay);kq.bai.unshift(...v.bai)}}
+  if(!kq.hom_nay)throw Error("Database chưa có số liệu");D=kq;$("ra").hidden=false;chay()}
+function hienDN(l){$("dn").hidden=false;$("ldn").textContent=l||"";$("mk").focus()}
+function loiVN(x){return/INVALID|PASSWORD|EMAIL_NOT_FOUND/.test(x.message)?"Mật khẩu chưa đúng.":/TOO_MANY/.test(x.message)?"Sai nhiều lần quá, chờ vài phút rồi thử lại.":x.ma==403?"Tài khoản chưa có quyền xem.":"Chưa tải được số liệu: "+x.message}
+async function moWeb(){if(!CF){$("dn").hidden=false;$("fm").hidden=true;$("cho").textContent="Trang đã sẵn sàng, đang chờ kết nối số liệu.";return}let ph;try{ph=localStorage.getItem(KHO)}catch{}
+  if(!ph)return hienDN();
+  try{const t=await goi("https://securetoken.googleapis.com/v1/token?key="+CF.apiKey,{method:"POST",body:new URLSearchParams({grant_type:"refresh_token",refresh_token:ph})});await docDB(t.id_token)}
+  catch(x){if(x.ma==400)quen();hienDN(x.ma==400?"":loiVN(x))}}
+$("fm").onsubmit=async v=>{v.preventDefault();$("ldn").textContent="Đang mở...";
+  try{const t=await goi("https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key="+CF.apiKey,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({email:CF.email,password:$("mk").value,returnSecureToken:true})});
+    $("mk").value="";try{localStorage.setItem(KHO,t.refreshToken)}catch{}await docDB(t.idToken)}catch(x){$("ldn").textContent=loiVN(x)}};
+$("ra").onclick=()=>{quen();location.reload()};
+D?chay():moWeb();
+</script></html>
